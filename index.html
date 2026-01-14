@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Türk-İslam Devletleri Tam Bilgi Yarışması</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f3; display: flex; justify-content: center; padding: 20px; }
+        #game-box { background: white; width: 600px; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; }
+        #info { color: #555; font-weight: bold; margin-bottom: 10px; border-bottom: 2px solid #3498db; padding-bottom: 5px; }
+        .question { font-size: 1.1rem; margin-bottom: 25px; min-height: 50px; color: #2c3e50; line-height: 1.5; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button.opt { padding: 15px; border: 2px solid #dfe6e9; border-radius: 8px; cursor: pointer; font-size: 15px; background: #fff; transition: 0.2s; font-weight: 500; }
+        button.opt:hover { background: #f1f2f6; border-color: #b2bec3; }
+        
+        /* Renkler */
+        .correct { background-color: #2ecc71 !important; color: white; border-color: #27ae60 !important; }
+        .wrong { background-color: #e74c3c !important; color: white; border-color: #c0392b !important; }
+        
+        .nav-controls { margin-top: 30px; display: flex; justify-content: space-between; align-items: center; }
+        .nav-btn { padding: 12px 25px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 18px; transition: 0.3s; }
+        .nav-btn:hover { background: #2980b9; }
+        .nav-btn:disabled { background: #bdc3c7; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <div id="info">Soru: 1 / 31</div>
+    <div class="question" id="q-text">Soru yükleniyor...</div>
+    <div class="options" id="opt-container"></div>
+    
+    <div class="nav-controls">
+        <button class="nav-btn" id="prev" onclick="move(-1)">← Geri</button>
+        <div id="score-display" style="font-weight:bold;"></div>
+        <button class="nav-btn" id="next" onclick="move(1)">İleri →</button>
+    </div>
+</div>
+
+<script>
+    const data = [
+        // FOTOĞRAF 1: EYALET (TAŞRA) GÖREVLİLERİ
+        { q: "İç işlerinde serbest, dış işlerinde merkeze bağlı olan hanedan üyesi bölge yöneticisi?", a: "Melik", o: ["Melik", "Atabey", "Şıhne", "Amid"] },
+        { q: "Eyaletlere gönderilen şehzadeleri devlet yönetimi konusunda eğiten (Moğollarda Atalık) kişi?", a: "Atabey", o: ["Atabey", "Melik", "Mirliva", "Ulak"] },
+        { q: "Eyalet ve vilayetlerin başında bulunan askerî ve idari yönetici?", a: "Şıhne", o: ["Şıhne", "Subaşı", "Amil", "Muhtesip"] },
+        { q: "Vilayetlerde vergilerin toplanmasından sorumlu (Muhassıl) görevli?", a: "Amil (Ummal)", o: ["Amil (Ummal)", "Muhtesip", "Amid", "Kıssadar"] },
+        { q: "Pazarlarda her türlü hizmet kalitesinin denetlenmesini yapan kişi?", a: "Muhtesip", o: ["Muhtesip", "Subaşı", "Kadı", "Amil"] },
+        { q: "Vilayetlerde yönetimden sorumlu sivil görevli?", a: "Amid", o: ["Amid", "Şıhne", "Melik", "Ulak"] },
+        { q: "Saray ve taşra yönetimi arasında haberleşmeyi sağlayan görevli?", a: "Ulak", o: ["Ulak", "Serhenk", "Mirliva", "Nedim"] },
+        { q: "Taşrada şehirlerin güvenliğinden sorumlu kişi?", a: "Subaşı", o: ["Subaşı", "Asesbaşı", "Şıhne", "Amid"] },
+        { q: "Selçuklularda ordu komutanı?", a: "Emir-ül Ümera", o: ["Emir-ül Ümera", "Emir-i Hares", "Subaşı", "Mirliva"] },
+
+        // FOTOĞRAF 2: SARAY GÖREVLİLERİ
+        { q: "Hükümdarın elbiseleriyle ilgilenen görevli?", a: "Câmedar", o: ["Câmedar", "Taştdar", "Kıssadar", "Nedim"] },
+        { q: "Saraydaki atların bakımından sorumlu olan kişi?", a: "Emir-i Âhur", o: ["Emir-i Âhur", "Emir-i Şikâr", "Emir-i Alem", "Serhenk"] },
+        { q: "Savaşlarda bayrağı ve sancağı muhafaza eden görevli?", a: "Emir-i Alem", o: ["Emir-i Alem", "Emir-i Candar", "Emir-i Şimşir", "Serhenk"] },
+        { q: "Hükümdarın ve sarayın güvenliğinden sorumlu görevli?", a: "Emir-i Candar", o: ["Emir-i Candar", "Emir-i Hares", "Asesbaşı", "Şıhne"] },
+        { q: "Hükümdarın yiyecekleri ile ilgilenen görevli?", a: "Emir-i Çeşnigir", o: ["Emir-i Çeşnigir", "Şerabdâr-ı Has", "Câmedar", "Amil"] },
+        { q: "Hükümdara karşı suç işleyenleri cezalandıran görevli?", a: "Emir-i Hares", o: ["Emir-i Hares", "Emir-i Şimşir", "Kadı", "Emir-i Candar"] },
+        { q: "Hükümdarın av işlerini düzenleyen görevli?", a: "Emir-i Şikâr", o: ["Emir-i Şikâr", "Emir-i Âhur", "Subaşı", "Ulak"] },
+        { q: "Hükümdarın görüşmelerini hazırlayan (Ulu Hacip) görevli?", a: "Hâcibü'l-Hüccap", o: ["Hâcibü'l-Hüccap", "Nedim", "Kıssadar", "Mirliva"] },
+        { q: "Sarayın günlük hizmetlerinden sorumlu görevli?", a: "Kapucubaşı", o: ["Kapucubaşı", "Câmedar", "Taştdar", "Amid"] },
+        { q: "Törenlerde ve seyahatlerde yol düzenini sağlayan görevli?", a: "Serhenk", o: ["Serhenk", "Ulak", "Subaşı", "Mirliva"] },
+        { q: "Hükümdarın içkilerini hazırlayıp sunan (İğdişbaşı) kişi?", a: "Şerabdâr-ı Has", o: ["Şerabdâr-ı Has", "Emir-i Çeşnigir", "Câmedar", "Taştdar"] },
+        { q: "Hükümdarın temizlik işlerinden sorumlu (Abdâr) görevli?", a: "Taştdar", o: ["Taştdar", "Câmedar", "Kapucubaşı", "Amil"] },
+        { q: "Divanın güvenliğini sağlayan görevli?", a: "Emir-i Şimşir", o: ["Emir-i Şimşir", "Emir-i Candar", "Serhenk", "Asesbaşı"] },
+        { q: "Dilekçe işlerine bakan görevli?", a: "Kıssadar", o: ["Kıssadar", "Ulak", "Kadı", "Amid"] },
+        { q: "Silah işlerine bakan görevli?", a: "Emir-i Silahtar", o: ["Emir-i Silahtar", "Emir-i Şimşir", "Emir-i Alem", "Subaşı"] },
+        { q: "Hükümdarı eğlendiren görevli?", a: "Nedim", o: ["Nedim", "Serhenk", "Ulak", "Mirliva"] },
+        { q: "Protokol sorumlusu olan görevli?", a: "Emir-i Mahfil", o: ["Emir-i Mahfil", "Hâcibü'l-Hüccap", "Serhenk", "Amid"] },
+
+        // FOTOĞRAF 3: EK BİLGİLER VE NOTLAR
+        { q: "Davalara bakan hukuk görevlisi?", a: "Kadı", o: ["Kadı", "Muhtesip", "Amid", "Melik"] },
+        { q: "Merkezde görev yapan ve 'Taht Kadısı' olarak bilinen görevli?", a: "Kadı", o: ["Kadı", "Amid", "Mirliva", "Şıhne"] },
+        { q: "Selçuklularda uçbeylikleri denetleyen görevli?", a: "Mirliva", o: ["Mirliva", "Atabey", "Subaşı", "Şıhne"] },
+        { q: "Sadece gece güvenliğinden sorumlu olan gece bekçisi?", a: "Asesbaşı", o: ["Asesbaşı", "Subaşı", "Şıhne", "Emir-i Candar"] },
+        { q: "Mali işlerden sorumlu görevli (Genel)?", a: "Muhassıl", o: ["Muhassıl", "Amil", "Muhtesip", "Amid"] }
+    ];
+
+    let index = 0;
+    let userAnswers = {}; 
+
+    function loadQuestion() {
+        const item = data[index];
+        document.getElementById("info").innerText = `Soru: ${index + 1} / ${data.length}`;
+        document.getElementById("q-text").innerText = item.q;
+        const container = document.getElementById("opt-container");
+        container.innerHTML = "";
+
+        item.o.forEach(option => {
+            const btn = document.createElement("button");
+            btn.className = "opt";
+            btn.innerText = option;
+            
+            if (userAnswers[index]) {
+                if (option === item.a) btn.classList.add("correct");
+                else if (option === userAnswers[index] && option !== item.a) btn.classList.add("wrong");
+            }
+
+            btn.onclick = () => {
+                if (userAnswers[index]) return; 
+                userAnswers[index] = option;
+                
+                if (option === item.a) {
+                    btn.classList.add("correct");
+                } else {
+                    btn.classList.add("wrong");
+                    Array.from(container.children).forEach(b => {
+                        if (b.innerText === item.a) b.classList.add("correct");
+                    });
+                }
+            };
+            container.appendChild(btn);
+        });
+
+        document.getElementById("prev").disabled = index === 0;
+        document.getElementById("next").disabled = index === data.length - 1;
+    }
+
+    function move(step) {
+        index += step;
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
